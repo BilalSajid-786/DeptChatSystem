@@ -40,6 +40,16 @@ Server: 2 new tables (`CompanyInfoItems`, `CompanyAnnouncements`) created by the
 | P4 | Dry run on the test server: temporary `AppVersion__*` override → a build-15 test app shows "Update Required 1.0.12 → 1.0.13"; release APK installs over it. Remove the override. | Claude |
 | P5 | **Rollback prepared**: branch `release/rollback-b18` from e4adf3b (live 1.0.12 code) with app build 18 and `AppVersion` 1.0.12 build 18 forced; rollback APK (build 18); rollback API image `deptchat-api:rollback-b18` with that APK inside, `.tar.gz` copy in `/root/backups`. | Claude |
 
+### Preparation status (2026-11-30)
+
+| Item | State |
+|---|---|
+| P1 sign-off | Owner tested BF-40..46 on the test server; v44 copy icon and sort also checked on the emulator. |
+| P2 version + notes | Done: `3bc9ab5` on `main` (1.0.13 / 17, forced, notes approved by the owner). |
+| P3 release APK | `F:\Projects\DeptChatSystem\DeptChat-v1.0.13-b17.apk`, sha256 `b1444b0b4a42c7f50945e9ec71a6b6de2320b1f976dee3e8570e911f42f1a286`; no test features; uploaded to `/root/release-1013/`. |
+| P4 dry run | Done on the test server: build-15 app showed "Update Required 1.0.12 → 1.0.13"; release APK installed over it (versionCode 17); override removed. |
+| P5 rollback | Branch `release/rollback-b18` 7b9e631 (= live e4adf3b + build 18, AppVersion 1.0.12 build 18 forced); rollback APK `DeptChat-v1.0.12-b18-ROLLBACK.apk` sha256 `d17bffd075eff9f7a34a7401742de1b513594acde1f7bd8057c04b6c0f9a6cf1` (also in `/root/release-1013/`); image `deptchat-api:rollback-b18` ad7e7cd407a3 (APK inside), copy `/root/backups/deptchat-api-rollback-b18-ad7e7cd407a3.tar.gz`, worktree `/opt/deptchat-rollback-b18`. |
+
 ## 4. Release day (each step only after the owner's OK)
 
 | # | Step | Check |
