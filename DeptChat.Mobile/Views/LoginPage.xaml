@@ -6,7 +6,7 @@
              BackgroundColor="#F0F2F5"
              Shell.NavBarIsVisible="False">
 
-    <ScrollView>
+    <ScrollView x:Name="LoginScroll">
         <VerticalStackLayout Padding="24,40,24,32" Spacing="18" VerticalOptions="Center">
             
             <!-- App Icon & Title (WhatsApp Green Branding) -->
@@ -54,7 +54,7 @@
                                        Text="{Binding Password}"
                                        BackgroundColor="Transparent"
                                        TextColor="#0F172A"
-                                       IsPassword="{Binding IsPasswordHidden}"
+                                       IsTextPredictionEnabled="False" IsSpellCheckEnabled="False" IsPassword="{Binding IsPasswordHidden}"
                                        Placeholder="••••••••"
                                        PlaceholderColor="#94A3B8"
                                        HeightRequest="40"

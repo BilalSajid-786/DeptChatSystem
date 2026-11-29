@@ -8,7 +8,7 @@
              Shell.NavBarIsVisible="False"
              BackgroundColor="#F0F2F5">
 
-    <Grid RowDefinitions="Auto, *">
+    <Grid x:Name="PageRoot" RowDefinitions="Auto, *">
 
         <!-- Header -->
         <Grid Grid.Row="0" BackgroundColor="#008069" Padding="8,10" ColumnDefinitions="Auto, *" ColumnSpacing="6">
