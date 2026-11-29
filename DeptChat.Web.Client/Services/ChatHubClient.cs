@@ -53,6 +53,8 @@ public sealed class ChatHubClient : IAsyncDisposable
     public event Action<Guid>? MessagesExpired;
     // Disappearing messages: an admin changed the company's time (seconds, 0 = off)
     public event Action<int>? DisappearingMessagesChanged;
+    // Information lines or the announcement of the company changed: reload them
+    public event Action? CompanyInfoChanged;
     public event Action<string>? ErrorMessage;
     public event Action<Guid, bool>? UserOnlineStatusChanged;
     public event Action<string>? ForceLogout;
@@ -91,6 +93,7 @@ public sealed class ChatHubClient : IAsyncDisposable
         connection.On<Guid>("ConversationPinsChanged", d => ConversationPinsChanged?.Invoke(d));
         connection.On<Guid>("MessagesExpired", c => MessagesExpired?.Invoke(c));
         connection.On<int>("DisappearingMessagesChanged", s => DisappearingMessagesChanged?.Invoke(s));
+        connection.On("CompanyInfoChanged", () => CompanyInfoChanged?.Invoke());
         connection.On<string>("ErrorMessage", e => ErrorMessage?.Invoke(e));
         connection.On<Guid, bool>("UserOnlineStatusChanged", (u, online) => UserOnlineStatusChanged?.Invoke(u, online));
         connection.On<string>("ForceLogout", r => ForceLogout?.Invoke(r));

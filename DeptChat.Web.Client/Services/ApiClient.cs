@@ -132,6 +132,32 @@ public sealed class ApiClient
     public Task<string> ResetPasswordAsync(Guid id, string newPassword)
         => SendForMessageAsync(HttpMethod.Post, $"api/users/{id}/reset-password", new AdminResetPasswordRequestDto(newPassword));
 
+    // ---------- information lines + announcement (departments screen) ----------
+    // Everyone: active lines (newest first) and the announcement when it is on.
+    public Task<CompanyInfoDto> GetCompanyInfoAsync() => SendAsync<CompanyInfoDto>(HttpMethod.Get, "api/info");
+    // Admins and managers: everything, in any state.
+    public Task<CompanyInfoDto> GetCompanyInfoForManageAsync() => SendAsync<CompanyInfoDto>(HttpMethod.Get, "api/info/manage");
+    public Task<InfoItemDto> AddInfoItemAsync(string text, bool isActive)
+        => SendAsync<InfoItemDto>(HttpMethod.Post, "api/info/items", new SaveInfoItemDto(text, isActive));
+    public Task<InfoItemDto> UpdateInfoItemAsync(Guid id, string text, bool isActive)
+        => SendAsync<InfoItemDto>(HttpMethod.Put, $"api/info/items/{id}", new SaveInfoItemDto(text, isActive));
+    public Task<string> DeleteInfoItemAsync(Guid id) => SendForMessageAsync(HttpMethod.Delete, $"api/info/items/{id}");
+    public Task<AnnouncementDto> SaveAnnouncementAsync(string text, bool isActive)
+        => SendAsync<AnnouncementDto>(HttpMethod.Put, "api/info/announcement", new SaveAnnouncementDto(text, isActive));
+    public Task<string> DeleteAnnouncementAsync() => SendForMessageAsync(HttpMethod.Delete, "api/info/announcement");
+
+    /// <summary>Uploads a picture shipped with the web app (e.g. the "deposit done" sticker) like a chosen photo.</summary>
+    public async Task<AttachmentUploadResultDto> UploadStaticImageAsync(string assetPath, string fileName, CancellationToken cancellationToken = default)
+    {
+        var bytes = await _http.GetByteArrayAsync(assetPath, cancellationToken);
+        using var content = new MultipartFormDataContent();
+        var part = new ByteArrayContent(bytes);
+        part.Headers.ContentType = new MediaTypeHeaderValue("image/jpeg");
+        content.Add(part, "file", fileName);
+        using var response = await SendRawAsync(HttpMethod.Post, "api/attachments/upload", content, signOutOn401: true, cancellationToken);
+        return (await response.Content.ReadFromJsonAsync<AttachmentUploadResultDto>(JsonOptions, cancellationToken))!;
+    }
+
     /// <summary>Uploaded files are served by the backend under /uploads (proxied by the web host).</summary>
     public static string MediaUrl(string? url)
     {
