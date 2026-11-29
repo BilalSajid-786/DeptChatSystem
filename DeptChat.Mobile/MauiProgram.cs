@@ -69,6 +69,9 @@ public static class MauiProgram
         builder.Services.AddTransient<ChatRoomPage>();
         builder.Services.AddTransient<ForceUpdatePage>();
 
+        builder.Services.AddTransient<InfoManageViewModel>();
+        builder.Services.AddTransient<InfoManagePage>();
+
         return builder.Build();
     }
 }

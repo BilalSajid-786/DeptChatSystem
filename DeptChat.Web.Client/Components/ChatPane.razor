@@ -182,6 +182,10 @@
             @if (_rec == RecState.None)
             {
                 <div class="row-c">
+                    @if (Auth.IsStaff)
+                    {
+                        <button type="button" class="icon-btn" title="Send the deposit done sticker" aria-label="Send the deposit done sticker" style="height:44px;width:44px;border-radius:22px;font-size:21px" @onclick="SendStickerAsync" disabled="@_uploading">😊</button>
+                    }
                     <label class="icon-btn" for="@_fileInputId" title="Attach a photo or document" style="cursor:pointer;height:44px;width:44px;border-radius:22px">
                         <Icon Name="clip" Size="22" />
                         <span class="sr-only">Attach file</span>
@@ -1023,6 +1027,40 @@
     {
         _attachment = null;
         _attachmentThumb = null;
+    }
+
+    // Admins and managers: one click sends the "deposit done" sticker as a picture, like the 😊 button in the app.
+    private async Task SendStickerAsync()
+    {
+        if (!Auth.IsStaff || _uploading) return;
+        _uploading = true;
+        var placeholder = NewLocal(Guid.NewGuid().ToString(), "[image:uploading...]", DateTime.UtcNow);
+        placeholder.LocalOnly = true;
+        _messages.Add(placeholder);
+        _scrollToBottom = true;
+        StateHasChanged();
+
+        try
+        {
+            var result = await Api.UploadStaticImageAsync("img/sticker_deposit_done.jpg", "sticker_deposit_done.jpg");
+            _messages.Remove(placeholder);
+            await SendContentAsync(MessageContent.ImageMarker(result.Url));
+        }
+        catch (ApiException ex)
+        {
+            placeholder.Failed = true;
+            ToastService.Error(ex.Message);
+        }
+        catch (Exception)
+        {
+            placeholder.Failed = true;
+            ToastService.Error("The sticker couldn't be sent. Try again.");
+        }
+        finally
+        {
+            _uploading = false;
+            StateHasChanged();
+        }
     }
 
     private async Task SendAttachmentAsync(string caption)

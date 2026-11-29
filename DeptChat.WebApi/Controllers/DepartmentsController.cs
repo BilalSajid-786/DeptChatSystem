@@ -167,7 +167,10 @@ public class DepartmentsController : ControllerBase
                 preview,
                 lastAt
             );
-        }).ToList();
+        })
+        // Latest message first, like a chat list; departments without messages stay in their order at the end.
+        .OrderByDescending(d => d.LastMessageAt ?? DateTime.MinValue)
+        .ToList();
 
         return Ok(result);
     }

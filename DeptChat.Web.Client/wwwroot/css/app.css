@@ -177,6 +177,17 @@ h1, h2, h3 { margin: 0; }
 .quick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 12px 12px 4px; }
 .quick button, .quick a { border: 1px solid var(--tint-border); border-radius: 12px; padding: 10px 4px; display: flex; flex-direction: column; align-items: center; gap: 6px; color: var(--teal-deep); font-size: 12px; font-weight: 600; text-align: center; background: var(--surface); text-decoration: none; }
 .quick .qi { width: 32px; height: 32px; border-radius: 16px; background: var(--tint); display: flex; align-items: center; justify-content: center; color: var(--primary); }
+/* Departments screen: announcement (moving bar) and information lines (bullets) */
+.ticker { overflow: hidden; white-space: nowrap; background: var(--warn-tint); border-bottom: 1px solid var(--warn-border); color: var(--warn-text); font-size: 13px; font-weight: 600; }
+.ticker-track { display: inline-block; padding: 8px 0 8px 100%; animation: ticker-move 20s linear infinite; }
+.ticker:hover .ticker-track { animation-play-state: paused; }
+@keyframes ticker-move { from { transform: translateX(0); } to { transform: translateX(-100%); } }
+@media (prefers-reduced-motion: reduce) { .ticker { white-space: normal; } .ticker-track { animation: none; padding: 8px 14px; } }
+.info-list { margin: 10px 12px 0; padding: 10px 14px 10px 30px; background: var(--info-tint); color: var(--info-text); border-radius: 10px; font-size: 13px; line-height: 1.5; max-height: 30vh; overflow-y: auto; }
+.info-list li { margin: 2px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.info-list li span { margin-right: 4px; }
+.info-copy { border: 0; background: transparent; cursor: pointer; font-size: 13px; padding: 0 2px; vertical-align: middle; opacity: .75; }
+.info-copy:hover, .info-copy:focus-visible { opacity: 1; }
 .section-label { padding: 10px 16px 6px; font-size: 12px; font-weight: 700; letter-spacing: .6px; color: var(--primary); text-transform: uppercase; }
 .list { flex: 1; overflow-y: auto; }
 .row { display: flex; gap: 12px; align-items: center; padding: 11px 16px; border: none; border-bottom: 1px solid var(--app-bg); background: var(--surface); width: 100%; text-align: left; color: var(--text); position: relative; }

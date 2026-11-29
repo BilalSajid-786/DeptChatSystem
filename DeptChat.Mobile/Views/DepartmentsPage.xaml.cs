@@ -30,6 +30,7 @@ public partial class DepartmentsPage : ContentPage
         if (BindingContext is ViewModels.DepartmentsViewModel vm)
         {
             vm.IsPageVisible = true;
+            AttachTicker(vm);
             Console.WriteLine($"DEBUG_PAGE: OnAppearing vm found. Initial vm.IsAdmin={vm.IsAdmin}");
             vm.RefreshUserInfo();
             vm.CheckPendingShare();
@@ -80,10 +81,90 @@ public partial class DepartmentsPage : ContentPage
     {
         base.OnDisappearing();
         _reloadAfterNavigation = false;
+        DetachTicker();
         if (BindingContext is ViewModels.DepartmentsViewModel vm)
         {
             // Pauses background reloads; OnAppearing reloads when the user comes back.
             vm.IsPageVisible = false;
         }
+    }
+
+    // ---- Announcement moving bar ----
+    // Runs only while this screen is visible and the app is in the foreground (battery, cheap phones),
+    // at about 30 frames per second, and restarts when the announcement changes.
+    private const string TickerAnimationName = "AnnouncementTicker";
+    private const double TickerPixelsPerSecond = 45;
+    private ViewModels.DepartmentsViewModel? _tickerVm;
+    private bool _tickerRunning;
+
+    private void AttachTicker(ViewModels.DepartmentsViewModel vm)
+    {
+        if (_tickerVm == null)
+        {
+            _tickerVm = vm;
+            vm.PropertyChanged += OnTickerVmPropertyChanged;
+            App.AppSleeping += StopTicker;
+            App.AppResumed += OnTickerAppResumed;
+        }
+        RestartTicker();
+    }
+
+    private void DetachTicker()
+    {
+        StopTicker();
+        if (_tickerVm != null)
+        {
+            _tickerVm.PropertyChanged -= OnTickerVmPropertyChanged;
+            _tickerVm = null;
+            App.AppSleeping -= StopTicker;
+            App.AppResumed -= OnTickerAppResumed;
+        }
+    }
+
+    private void OnTickerVmPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(ViewModels.DepartmentsViewModel.AnnouncementText) or nameof(ViewModels.DepartmentsViewModel.HasAnnouncement))
+        {
+            // Let the new text be measured first.
+            Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(150), RestartTicker);
+        }
+    }
+
+    private void OnTickerAppResumed() => MainThread.BeginInvokeOnMainThread(RestartTicker);
+
+    private void RestartTicker()
+    {
+        StopTicker();
+        if (_tickerVm is not { HasAnnouncement: true } || !App.IsInForeground) return;
+        _tickerRunning = true;
+        RunTickerLoop();
+    }
+
+    private void StopTicker()
+    {
+        _tickerRunning = false;
+        MainThread.BeginInvokeOnMainThread(() => this.AbortAnimation(TickerAnimationName));
+    }
+
+    private void RunTickerLoop()
+    {
+        if (!_tickerRunning) return;
+        var hostWidth = TickerHost.Width;
+        var textWidth = TickerTrack.Width;
+        if (hostWidth <= 0 || textWidth <= 0)
+        {
+            // Not laid out yet: try again shortly.
+            Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(300), RunTickerLoop);
+            return;
+        }
+
+        var distance = hostWidth + textWidth;
+        var duration = (uint)Math.Clamp(distance / TickerPixelsPerSecond * 1000, 3000, 120000);
+        var animation = new Animation(v => TickerTrack.TranslationX = v, hostWidth, -textWidth);
+        animation.Commit(this, TickerAnimationName, rate: 33, length: duration, easing: Easing.Linear,
+            finished: (_, cancelled) =>
+            {
+                if (!cancelled && _tickerRunning) RunTickerLoop();
+            });
     }
 }

@@ -280,6 +280,27 @@
                         <Label Grid.Column="2" Text="➔" FontSize="16" TextColor="#008069" VerticalOptions="Center" FontAttributes="Bold" />
                     </Grid>
                 </Border>
+                <!-- Information lines and announcement (admins and managers): shown above the department list -->
+                <Border BackgroundColor="White"
+                        Stroke="#C8E6C9"
+                        StrokeThickness="1"
+                        StrokeShape="RoundRectangle 12"
+                        Padding="14,10"
+                        Margin="16,4,16,4">
+                    <Border.GestureRecognizers>
+                        <TapGestureRecognizer Command="{Binding OpenInfoManagerCommand}" />
+                    </Border.GestureRecognizers>
+                    <Grid ColumnDefinitions="Auto, *, Auto" ColumnSpacing="12" VerticalOptions="Center">
+                        <Border BackgroundColor="#008069" StrokeShape="RoundRectangle 18" WidthRequest="36" HeightRequest="36" VerticalOptions="Center">
+                            <Label Text="📢" FontSize="15" TextColor="White" HorizontalOptions="Center" VerticalOptions="Center" />
+                        </Border>
+                        <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="1">
+                            <Label Text="Information &amp; Announcement" FontSize="13" FontAttributes="Bold" TextColor="#111B21" />
+                            <Label Text="Bullet points and moving bar for everyone" FontSize="10" TextColor="#008069" FontAttributes="Bold" />
+                        </VerticalStackLayout>
+                        <Label Grid.Column="2" Text="➔" FontSize="16" TextColor="#008069" VerticalOptions="Center" FontAttributes="Bold" />
+                    </Grid>
+                </Border>
             </VerticalStackLayout>
 
             <!-- Manager Quick Actions: Add User and Customer Accounts -->
@@ -326,14 +347,42 @@
                         <Label Grid.Column="2" Text="➔" FontSize="16" TextColor="#008069" VerticalOptions="Center" FontAttributes="Bold" />
                     </Grid>
                 </Border>
+                <!-- Information lines and announcement (admins and managers): shown above the department list -->
+                <Border BackgroundColor="White"
+                        Stroke="#C8E6C9"
+                        StrokeThickness="1"
+                        StrokeShape="RoundRectangle 12"
+                        Padding="14,10">
+                    <Border.GestureRecognizers>
+                        <TapGestureRecognizer Command="{Binding OpenInfoManagerCommand}" />
+                    </Border.GestureRecognizers>
+                    <Grid ColumnDefinitions="Auto, *, Auto" ColumnSpacing="12" VerticalOptions="Center">
+                        <Border BackgroundColor="#008069" StrokeShape="RoundRectangle 18" WidthRequest="36" HeightRequest="36" VerticalOptions="Center">
+                            <Label Text="📢" FontSize="15" TextColor="White" HorizontalOptions="Center" VerticalOptions="Center" />
+                        </Border>
+                        <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="1">
+                            <Label Text="Information &amp; Announcement" FontSize="13" FontAttributes="Bold" TextColor="#111B21" />
+                            <Label Text="Bullet points and moving bar for everyone" FontSize="10" TextColor="#008069" FontAttributes="Bold" />
+                        </VerticalStackLayout>
+                        <Label Grid.Column="2" Text="➔" FontSize="16" TextColor="#008069" VerticalOptions="Center" FontAttributes="Bold" />
+                    </Grid>
+                </Border>
             </VerticalStackLayout>
 
             <!-- Department Cards List -->
 
-            <Grid Grid.Row="1" RowDefinitions="Auto, *">
+            <Grid Grid.Row="1" RowDefinitions="Auto, Auto, *">
+
+            <!-- Announcement: moving bar (animated in DepartmentsPage.xaml.cs only while this screen is visible) -->
+            <Grid x:Name="TickerHost" Grid.Row="0" IsVisible="{Binding HasAnnouncement}" IsClippedToBounds="True"
+                  BackgroundColor="#FFF4E5" Padding="0,8" Margin="0,8,0,0">
+                <HorizontalStackLayout x:Name="TickerTrack" HorizontalOptions="Start">
+                    <Label Text="{Binding AnnouncementText}" FontSize="13" FontAttributes="Bold" TextColor="#7A4B00" LineBreakMode="NoWrap" />
+                </HorizontalStackLayout>
+            </Grid>
 
             <!-- A reload failed: the last list stays on screen with a small refresh banner -->
-            <Border Grid.Row="0" IsVisible="{Binding ShowRefreshFailed}" BackgroundColor="#FFF4E5" Stroke="#F5C27A" StrokeThickness="1"
+            <Border Grid.Row="1" IsVisible="{Binding ShowRefreshFailed}" BackgroundColor="#FFF4E5" Stroke="#F5C27A" StrokeThickness="1"
                     StrokeShape="RoundRectangle 10" Margin="16,8,16,0" Padding="12,8">
                 <Grid ColumnDefinitions="*, Auto" ColumnSpacing="10">
                     <Label Text="Couldn't refresh. Showing the last list." FontSize="12" TextColor="#7A4B00" VerticalOptions="Center" />
@@ -346,8 +395,32 @@
             </Border>
 
             <!-- Pull down to refresh -->
-            <RefreshView Grid.Row="1" Command="{Binding PullToRefreshCommand}" IsRefreshing="{Binding IsRefreshing}" RefreshColor="#008069">
+            <RefreshView Grid.Row="2" Command="{Binding PullToRefreshCommand}" IsRefreshing="{Binding IsRefreshing}" RefreshColor="#008069">
             <CollectionView ItemsSource="{Binding Departments}" Margin="16,8">
+
+                <!-- Information lines (active ones, newest first) as bullet points; they scroll with the list -->
+                <CollectionView.Header>
+                    <Border IsVisible="{Binding HasInfoItems}" BackgroundColor="#E0F2FE" StrokeThickness="0"
+                            StrokeShape="RoundRectangle 10" Padding="12,10" Margin="0,0,0,6">
+                        <VerticalStackLayout Spacing="4" BindableLayout.ItemsSource="{Binding InfoItems}">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="x:String">
+                                    <Grid ColumnDefinitions="Auto, *, Auto" ColumnSpacing="8">
+                                        <Label Text="•" FontSize="14" FontAttributes="Bold" TextColor="#075985" />
+                                        <Label Grid.Column="1" Text="{Binding .}" FontSize="13" TextColor="#075985" LineBreakMode="WordWrap" />
+                                        <!-- Copy this line -->
+                                        <Label Grid.Column="2" Text="📋" FontSize="15" Padding="6,0,0,0" VerticalOptions="Start">
+                                            <Label.GestureRecognizers>
+                                                <TapGestureRecognizer Command="{Binding Source={RelativeSource AncestorType={x:Type vm:DepartmentsViewModel}}, Path=CopyInfoCommand, x:DataType=vm:DepartmentsViewModel}"
+                                                                      CommandParameter="{Binding .}" />
+                                            </Label.GestureRecognizers>
+                                        </Label>
+                                    </Grid>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+                    </Border>
+                </CollectionView.Header>
 
                 <CollectionView.ItemTemplate>
 

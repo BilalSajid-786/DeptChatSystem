@@ -46,6 +46,7 @@
                     }
                     @if (Auth.IsStaff)
                     {
+                        <a href="/admin/info" role="menuitem"><Icon Name="info" Size="16" /> Information &amp; announcement</a>
                         @if (Auth.IsManager)
                         {
                             <a href="/admin/accounts" role="menuitem"><Icon Name="users" Size="16" /> Customer accounts</a>
@@ -71,6 +72,22 @@
                 <div class="quick" style="grid-template-columns:minmax(0,1fr)">
                     <button type="button" @onclick="() => _createUserOpen = true" style="flex-direction:row;justify-content:center;padding:10px"><span class="qi"><Icon Name="plus" Size="16" StrokeWidth="2.4" /></span>Add customer user</button>
                 </div>
+            }
+
+            @if (_announcement != null)
+            {
+                <div class="ticker" aria-label="Announcement">
+                    <div class="ticker-track" style="animation-duration:@(TickerSeconds(_announcement.Text))s"><span>📢 @_announcement.Text</span></div>
+                </div>
+            }
+            @if (_infoItems.Count > 0)
+            {
+                <ul class="info-list" aria-label="Information">
+                    @foreach (var item in _infoItems)
+                    {
+                        <li @key="item.Id"><span>@item.Text</span><button type="button" class="info-copy" title="Copy" aria-label="Copy this information" @onclick="() => CopyInfoAsync(item.Text)">📋</button></li>
+                    }
+                </ul>
             }
 
             <div style="padding:10px 12px 0">
@@ -281,9 +298,11 @@
         _ => "Turn on desktop notifications"
     };
 
-    private IEnumerable<DepartmentDto> FilteredDepartments => string.IsNullOrWhiteSpace(_deptQuery)
+    // Latest message first (like the app); departments without messages keep their order at the end.
+    private IEnumerable<DepartmentDto> FilteredDepartments => (string.IsNullOrWhiteSpace(_deptQuery)
         ? _departments
-        : _departments.Where(d => d.Name.Contains(_deptQuery.Trim(), StringComparison.OrdinalIgnoreCase));
+        : _departments.Where(d => d.Name.Contains(_deptQuery.Trim(), StringComparison.OrdinalIgnoreCase)))
+        .OrderByDescending(d => d.LastMessageAt ?? DateTime.MinValue);
 
     private IEnumerable<ConversationSummaryDto> FilteredConversations
     {
@@ -321,9 +340,45 @@
         Hub.ErrorMessage += OnHubError;
         Hub.StateChanged += OnHubState;
         Hub.Connected += OnHubConnectedAsync;
+        Hub.CompanyInfoChanged += OnCompanyInfoChanged;
 
+        var infoTask = LoadInfoAsync();
         await LoadDepartmentsAsync();
+        await infoTask;
     }
+
+    // Information lines (bullets) and the announcement (moving bar) above the department list.
+    private List<InfoItemDto> _infoItems = new();
+    private AnnouncementDto? _announcement;
+
+    private async Task LoadInfoAsync()
+    {
+        try
+        {
+            var info = await Api.GetCompanyInfoAsync();
+            _infoItems = info.Items ?? new();
+            _announcement = info.Announcement is { IsActive: true } a && !string.IsNullOrWhiteSpace(a.Text) ? a : null;
+        }
+        catch
+        {
+            // Keep what is on screen; the next reload or live update tries again.
+        }
+    }
+
+    private void OnCompanyInfoChanged() => _ = InvokeAsync(async () =>
+    {
+        await LoadInfoAsync();
+        StateHasChanged();
+    });
+
+    private async Task CopyInfoAsync(string text)
+    {
+        if (await Browser.CopyAsync(text)) ToastService.Success("Copied");
+        else ToastService.Error("Couldn't copy. Select the text and copy it instead.");
+    }
+
+    // Slower for longer text so it stays readable.
+    private static int TickerSeconds(string text) => Math.Clamp(8 + text.Length / 4, 10, 60);
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -442,6 +497,7 @@
         await InvokeAsync(async () =>
         {
             await LoadDepartmentsAsync();
+            await LoadInfoAsync();
             if (Auth.IsStaff && DeptId is { } d) await LoadConversationsAsync(d);
             StateHasChanged();
         });
@@ -754,6 +810,7 @@
         Hub.ErrorMessage -= OnHubError;
         Hub.StateChanged -= OnHubState;
         Hub.Connected -= OnHubConnectedAsync;
+        Hub.CompanyInfoChanged -= OnCompanyInfoChanged;
         _ref?.Dispose();
     }
 }

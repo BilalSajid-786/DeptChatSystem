@@ -359,6 +359,38 @@ using (var scope = app.Services.CreateScope())
                         CREATE UNIQUE INDEX IX_ConversationPins_UserId_ConversationId ON ConversationPins (UserId, ConversationId);
                     END
                 ");
+
+                // Information lines and the announcement for the departments screen (per company).
+                dbContext.Database.ExecuteSqlRaw(@"
+                    IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'CompanyInfoItems')
+                    BEGIN
+                        CREATE TABLE CompanyInfoItems (
+                            Id UNIQUEIDENTIFIER NOT NULL PRIMARY KEY,
+                            ClientId UNIQUEIDENTIFIER NOT NULL,
+                            Text NVARCHAR(500) NOT NULL,
+                            IsActive BIT NOT NULL,
+                            CreatedAt DATETIME2 NOT NULL,
+                            CreatedByUserId UNIQUEIDENTIFIER NOT NULL,
+                            UpdatedAt DATETIME2 NULL
+                        );
+                        CREATE INDEX IX_CompanyInfoItems_ClientId_CreatedAt ON CompanyInfoItems (ClientId, CreatedAt);
+                    END
+                ");
+
+                dbContext.Database.ExecuteSqlRaw(@"
+                    IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'CompanyAnnouncements')
+                    BEGIN
+                        CREATE TABLE CompanyAnnouncements (
+                            Id UNIQUEIDENTIFIER NOT NULL PRIMARY KEY,
+                            ClientId UNIQUEIDENTIFIER NOT NULL,
+                            Text NVARCHAR(300) NOT NULL,
+                            IsActive BIT NOT NULL,
+                            UpdatedAt DATETIME2 NOT NULL,
+                            UpdatedByUserId UNIQUEIDENTIFIER NOT NULL
+                        );
+                        CREATE UNIQUE INDEX IX_CompanyAnnouncements_ClientId ON CompanyAnnouncements (ClientId);
+                    END
+                ");
             }
             catch (Exception migEx)
             {

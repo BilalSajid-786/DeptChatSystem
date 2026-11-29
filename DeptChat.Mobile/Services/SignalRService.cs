@@ -55,6 +55,8 @@ public class SignalRService
     public event Action<Guid>? OnMessagesExpired;
     // Disappearing messages: an admin changed the company's time (seconds, 0 = off)
     public event Action<int>? OnDisappearingMessagesChanged;
+    // Information lines or the announcement of the company changed (departments screen reloads them)
+    public event Action? OnCompanyInfoChanged;
     public event Action<string>? OnErrorMessage;
     public event Action<string>? OnForceLogout;
 
@@ -190,6 +192,11 @@ public class SignalRService
         _hubConnection.On<Guid>("MessagesExpired", (convId) =>
         {
             OnMessagesExpired?.Invoke(convId);
+        });
+
+        _hubConnection.On("CompanyInfoChanged", () =>
+        {
+            OnCompanyInfoChanged?.Invoke();
         });
 
         _hubConnection.On<int>("DisappearingMessagesChanged", (seconds) =>

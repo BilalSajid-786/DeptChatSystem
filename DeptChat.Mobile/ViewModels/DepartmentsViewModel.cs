@@ -242,12 +242,74 @@ public partial class DepartmentsViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(CanAddUsers))]
     [NotifyPropertyChangedFor(nameof(CanSelectRole))]
     [NotifyPropertyChangedFor(nameof(IsManagerOnly))]
+    [NotifyPropertyChangedFor(nameof(CanManageInfo))]
     private bool _isAdmin;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanAddUsers))]
     [NotifyPropertyChangedFor(nameof(IsManagerOnly))]
+    [NotifyPropertyChangedFor(nameof(CanManageInfo))]
     private bool _isManager;
+
+    // Admins and managers manage the information lines and the announcement for the whole company.
+    public bool CanManageInfo => IsAdmin || IsManager;
+
+    // ---- Information lines (bullets) and announcement (moving bar) above the department list ----
+    public ObservableCollection<string> InfoItems { get; } = new();
+
+    [ObservableProperty]
+    private bool _hasInfoItems;
+
+    [ObservableProperty]
+    private bool _hasAnnouncement;
+
+    [ObservableProperty]
+    private string _announcementText = string.Empty;
+
+    private async Task LoadCompanyInfoAsync()
+    {
+        if (_apiService == null) return;
+        var info = await _apiService.GetCompanyInfoAsync();
+        if (info == null) return; // keep what is on screen
+        MainThread.BeginInvokeOnMainThread(() => ApplyCompanyInfo(info));
+    }
+
+    private void ApplyCompanyInfo(CompanyInfoDto info)
+    {
+        var texts = (info.Items ?? new()).Where(i => i.IsActive && !string.IsNullOrWhiteSpace(i.Text)).Select(i => i.Text.Trim()).ToList();
+        if (!InfoItems.SequenceEqual(texts))
+        {
+            InfoItems.Clear();
+            foreach (var t in texts) InfoItems.Add(t);
+        }
+        HasInfoItems = InfoItems.Count > 0;
+
+        var announcement = info.Announcement is { IsActive: true } a && !string.IsNullOrWhiteSpace(a.Text) ? a.Text.Trim() : string.Empty;
+        AnnouncementText = announcement.Length > 0 ? "📢  " + announcement.Replace('\n', ' ').Replace('\r', ' ') : string.Empty;
+        HasAnnouncement = announcement.Length > 0;
+    }
+
+    // Copy one information line (📋 next to the bullet).
+    [RelayCommand]
+    private async Task CopyInfoAsync(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return;
+        await Clipboard.Default.SetTextAsync(text);
+#if ANDROID
+        // Android 13+ shows its own "Copied" confirmation; older versions get a short toast.
+        if (!OperatingSystem.IsAndroidVersionAtLeast(33))
+        {
+            Android.Widget.Toast.MakeText(Android.App.Application.Context, "Copied", Android.Widget.ToastLength.Short)?.Show();
+        }
+#endif
+    }
+
+    [RelayCommand]
+    private async Task OpenInfoManagerAsync()
+    {
+        if (!CanManageInfo) return;
+        await Shell.Current.GoToAsync(nameof(Views.InfoManagePage));
+    }
 
     public bool CanAddUsers => IsAdmin || IsManager;
     public bool CanSelectRole => IsAdmin;
@@ -1083,6 +1145,12 @@ public partial class DepartmentsViewModel : ObservableObject
                 MainThread.BeginInvokeOnMainThread(() => ApplyDisappearingSetting(seconds));
             };
 
+            // Information lines or the announcement changed (here, on another device or the web).
+            _signalRService.OnCompanyInfoChanged += () =>
+            {
+                _ = LoadCompanyInfoAsync();
+            };
+
             _signalRService.OnMessagesExpired += (cId) =>
             {
                 RequestDepartmentsReload();
@@ -1237,6 +1305,9 @@ public partial class DepartmentsViewModel : ObservableObject
 
         // Admins: the company's disappearing-messages time for the card on this screen.
         _ = LoadDisappearingSettingAsync();
+
+        // Everyone: information lines and the announcement above the department list.
+        _ = LoadCompanyInfoAsync();
 
 
 

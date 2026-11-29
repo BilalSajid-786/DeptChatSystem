@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:DeptChat.Mobile.ViewModels"
+             x:Class="DeptChat.Mobile.Views.InfoManagePage"
+             x:DataType="vm:InfoManageViewModel"
+             Title="Information"
+             Shell.NavBarIsVisible="False"
+             BackgroundColor="#F0F2F5">
+
+    <Grid RowDefinitions="Auto, *">
+
+        <!-- Header -->
+        <Grid Grid.Row="0" BackgroundColor="#008069" Padding="8,10" ColumnDefinitions="Auto, *" ColumnSpacing="6">
+            <Button Text="←" Command="{Binding BackCommand}" BackgroundColor="Transparent" TextColor="White"
+                    FontSize="22" WidthRequest="44" HeightRequest="44" Padding="0" />
+            <Label Grid.Column="1" Text="Information &amp; Announcement" FontSize="18" FontAttributes="Bold"
+                   TextColor="White" VerticalOptions="Center" />
+        </Grid>
+
+        <ScrollView Grid.Row="1">
+            <VerticalStackLayout Padding="16,12" Spacing="12">
+
+                <Label Text="{Binding LoadError}" IsVisible="{Binding HasLoadError}"
+                       TextColor="#B91C1C" FontSize="13" />
+
+                <!-- Announcement -->
+                <Border BackgroundColor="White" Stroke="#E2E8F0" StrokeThickness="1" StrokeShape="RoundRectangle 12" Padding="14,12">
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="📢 Announcement" FontSize="15" FontAttributes="Bold" TextColor="#111B21" />
+                        <Label Text="Shown as a moving bar on the departments screen for everyone in your company while it is on."
+                               FontSize="12" TextColor="#667781" />
+                        <Border Stroke="#CBD5E1" StrokeThickness="1" StrokeShape="RoundRectangle 10" Padding="8,0">
+                            <Editor Text="{Binding AnnouncementText}" MaxLength="300" HeightRequest="80" FontSize="14"
+                                    Placeholder="Type the announcement (up to 300 characters)" />
+                        </Border>
+                        <HorizontalStackLayout Spacing="8">
+                            <Switch IsToggled="{Binding AnnouncementActive}" OnColor="#25D366" ThumbColor="White" VerticalOptions="Center" />
+                            <Label Text="Show it (on)" FontSize="14" TextColor="#111B21" VerticalOptions="Center" />
+                        </HorizontalStackLayout>
+                        <Label Text="{Binding AnnouncementStatus}" IsVisible="{Binding HasAnnouncement}" FontSize="12"
+                               FontAttributes="Bold" TextColor="#008069" />
+                        <Grid ColumnDefinitions="*, Auto" ColumnSpacing="8">
+                            <Button Text="Save announcement" Command="{Binding SaveAnnouncementCommand}" BackgroundColor="#008069"
+                                    TextColor="White" CornerRadius="20" HeightRequest="40" FontSize="13" />
+                            <Button Grid.Column="1" Text="Delete" Command="{Binding DeleteAnnouncementCommand}" IsVisible="{Binding HasAnnouncement}"
+                                    BackgroundColor="#FEE2E2" TextColor="#B91C1C" CornerRadius="20" HeightRequest="40" FontSize="13" />
+                        </Grid>
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- New information line -->
+                <Border BackgroundColor="White" Stroke="#E2E8F0" StrokeThickness="1" StrokeShape="RoundRectangle 12" Padding="14,12">
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="Information" FontSize="15" FontAttributes="Bold" TextColor="#111B21" />
+                        <Label Text="Active lines are shown as bullet points on the departments screen, newest first."
+                               FontSize="12" TextColor="#667781" />
+                        <Border Stroke="#CBD5E1" StrokeThickness="1" StrokeShape="RoundRectangle 10" Padding="8,0">
+                            <Editor Text="{Binding NewText}" MaxLength="500" HeightRequest="80" FontSize="14"
+                                    Placeholder="Type new information (up to 500 characters)" />
+                        </Border>
+                        <HorizontalStackLayout Spacing="8">
+                            <Switch IsToggled="{Binding NewActive}" OnColor="#25D366" ThumbColor="White" VerticalOptions="Center" />
+                            <Label Text="Active" FontSize="14" TextColor="#111B21" VerticalOptions="Center" />
+                        </HorizontalStackLayout>
+                        <Button Text="Add information" Command="{Binding AddItemCommand}" BackgroundColor="#008069"
+                                TextColor="White" CornerRadius="20" HeightRequest="40" FontSize="13" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- Existing lines (newest first) -->
+                <Label Text="No information yet." IsVisible="{Binding HasNoItems}" FontSize="13" TextColor="#667781" Margin="4,0" />
+                <VerticalStackLayout Spacing="8" BindableLayout.ItemsSource="{Binding Items}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="vm:InfoLineItem">
+                            <Border BackgroundColor="White" Stroke="#E2E8F0" StrokeThickness="1" StrokeShape="RoundRectangle 12" Padding="14,10">
+                                <VerticalStackLayout Spacing="6">
+                                    <Label Text="{Binding Text}" FontSize="14" TextColor="#111B21" LineBreakMode="WordWrap" />
+                                    <Grid ColumnDefinitions="Auto, *">
+                                        <Label Text="{Binding StatusText}" FontSize="11" FontAttributes="Bold" TextColor="{Binding StatusColor}" VerticalOptions="Center" />
+                                        <Label Grid.Column="1" Text="{Binding ChangedText}" FontSize="11" TextColor="#94A3B8"
+                                               HorizontalOptions="End" VerticalOptions="Center" />
+                                    </Grid>
+                                    <Grid ColumnDefinitions="*, *, *" ColumnSpacing="6">
+                                        <Button Text="Edit" FontSize="12" HeightRequest="36" CornerRadius="18" BackgroundColor="#E7F8F0" TextColor="#008069"
+                                                Command="{Binding Source={RelativeSource AncestorType={x:Type vm:InfoManageViewModel}}, Path=EditItemCommand}"
+                                                CommandParameter="{Binding .}" />
+                                        <Button Grid.Column="1" Text="{Binding ToggleText}" FontSize="12" HeightRequest="36" CornerRadius="18" BackgroundColor="#E7F8F0" TextColor="#008069"
+                                                Command="{Binding Source={RelativeSource AncestorType={x:Type vm:InfoManageViewModel}}, Path=ToggleItemCommand}"
+                                                CommandParameter="{Binding .}" />
+                                        <Button Grid.Column="2" Text="Delete" FontSize="12" HeightRequest="36" CornerRadius="18" BackgroundColor="#FEE2E2" TextColor="#B91C1C"
+                                                Command="{Binding Source={RelativeSource AncestorType={x:Type vm:InfoManageViewModel}}, Path=DeleteItemCommand}"
+                                                CommandParameter="{Binding .}" />
+                                    </Grid>
+                                </VerticalStackLayout>
+                            </Border>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <ActivityIndicator Grid.Row="1" IsRunning="{Binding IsLoading}" IsVisible="{Binding IsLoading}" Color="#008069"
+                           HorizontalOptions="Center" VerticalOptions="Center" />
+    </Grid>
+</ContentPage>

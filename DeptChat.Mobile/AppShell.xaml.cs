@@ -11,6 +11,7 @@ public partial class AppShell : Shell
         // Register navigation routes
         Routing.RegisterRoute(nameof(DepartmentConversationsPage), typeof(DepartmentConversationsPage));
         Routing.RegisterRoute(nameof(ChatRoomPage), typeof(ChatRoomPage));
+        Routing.RegisterRoute(nameof(InfoManagePage), typeof(InfoManagePage));
 
         try
         {

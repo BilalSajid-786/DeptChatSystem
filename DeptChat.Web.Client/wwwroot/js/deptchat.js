@@ -196,7 +196,20 @@ window.deptchat = (function () {
 
     // ---------- clipboard & notifications ----------
     async function copy(text) {
-        try { await navigator.clipboard.writeText(text); return true; } catch (e) { return false; }
+        try { await navigator.clipboard.writeText(text); return true; } catch (e) { /* blocked: try the old way */ }
+        // Fallback for browsers or frames that block the Clipboard API: copy through a hidden text box.
+        try {
+            const ta = document.createElement("textarea");
+            ta.value = text;
+            ta.setAttribute("readonly", "");
+            ta.style.position = "fixed";
+            ta.style.opacity = "0";
+            document.body.appendChild(ta);
+            ta.select();
+            const ok = document.execCommand("copy");
+            document.body.removeChild(ta);
+            return ok;
+        } catch (e) { return false; }
     }
 
     const notify = {
