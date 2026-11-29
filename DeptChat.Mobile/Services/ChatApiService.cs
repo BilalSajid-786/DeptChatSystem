@@ -191,6 +191,91 @@ public class ChatApiService
         }
     }
 
+    // ---- Information lines (bullets) and the announcement (moving bar) on the departments screen ----
+
+    /// <summary>Everyone: active lines (newest first) and the announcement when it is on.
+    /// Staff with <paramref name="forManage"/>: everything in any state. Null when it can't be read.</summary>
+    public async Task<CompanyInfoDto?> GetCompanyInfoAsync(bool forManage = false)
+    {
+        try
+        {
+            AttachBearerToken();
+            var response = await _httpClient.GetAsync(BuildUrl(forManage ? "api/info/manage" : "api/info"));
+            if (!response.IsSuccessStatusCode) return null;
+            var content = await response.Content.ReadAsStringAsync();
+            return JsonSerializer.Deserialize<CompanyInfoDto>(content, JsonOptions);
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Admins/managers: adds a line (id null) or edits one.</summary>
+    public async Task<(bool Success, string? Message)> SaveInfoItemAsync(Guid? id, string text, bool isActive)
+    {
+        try
+        {
+            AttachBearerToken();
+            var body = new SaveInfoItemDto(text, isActive);
+            var response = id == null
+                ? await _httpClient.PostAsJsonAsync(BuildUrl("api/info/items"), body)
+                : await _httpClient.PutAsJsonAsync(BuildUrl($"api/info/items/{id}"), body);
+            if (response.IsSuccessStatusCode) return (true, null);
+            return (false, await ReadServerMessageAsync(response) ?? "Couldn't save the information.");
+        }
+        catch (Exception ex)
+        {
+            return (false, ex.Message);
+        }
+    }
+
+    public async Task<(bool Success, string? Message)> DeleteInfoItemAsync(Guid id)
+    {
+        try
+        {
+            AttachBearerToken();
+            var response = await _httpClient.DeleteAsync(BuildUrl($"api/info/items/{id}"));
+            if (response.IsSuccessStatusCode) return (true, null);
+            return (false, await ReadServerMessageAsync(response) ?? "Couldn't delete the information.");
+        }
+        catch (Exception ex)
+        {
+            return (false, ex.Message);
+        }
+    }
+
+    /// <summary>Admins/managers: writes or edits the company's announcement.</summary>
+    public async Task<(bool Success, string? Message)> SaveAnnouncementAsync(string text, bool isActive)
+    {
+        try
+        {
+            AttachBearerToken();
+            var response = await _httpClient.PutAsJsonAsync(BuildUrl("api/info/announcement"), new SaveAnnouncementDto(text, isActive));
+            if (response.IsSuccessStatusCode) return (true, null);
+            return (false, await ReadServerMessageAsync(response) ?? "Couldn't save the announcement.");
+        }
+        catch (Exception ex)
+        {
+            return (false, ex.Message);
+        }
+    }
+
+    public async Task<(bool Success, string? Message)> DeleteAnnouncementAsync()
+    {
+        try
+        {
+            AttachBearerToken();
+            var response = await _httpClient.DeleteAsync(BuildUrl("api/info/announcement"));
+            if (response.IsSuccessStatusCode) return (true, null);
+            return (false, await ReadServerMessageAsync(response) ?? "Couldn't delete the announcement.");
+        }
+        catch (Exception ex)
+        {
+            return (false, ex.Message);
+        }
+    }
+
     /// <summary>Admins/managers: pins or unpins a customer chat at the top of my own department chat list.</summary>
     public async Task<(bool Success, string? Message)> SetConversationPinnedAsync(Guid conversationId, bool pinned)
     {
