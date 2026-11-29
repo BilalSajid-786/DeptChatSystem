@@ -8,15 +8,21 @@ public partial class DepartmentsPage : ContentPage
     // until the back animation has finished (OnNavigatedTo), so it no longer stalls it.
     private bool _reloadAfterNavigation;
 
+    // Keeps the pop-up text fields (add user, profile, password reset, ...) above the keyboard
+    // on phones that don't shrink the screen (e.g. Infinix).
+    private KeyboardAvoider? _keyboard;
+
     public DepartmentsPage(ViewModels.DepartmentsViewModel vm)
     {
         InitializeComponent();
+        _keyboard = new KeyboardAvoider(this, PageRoot);
         BindingContext = vm;
     }
 
     public DepartmentsPage()
     {
         InitializeComponent();
+        _keyboard = new KeyboardAvoider(this, PageRoot);
         BindingContext = IPlatformApplication.Current?.Services.GetService<ViewModels.DepartmentsViewModel>()
             ?? new ViewModels.DepartmentsViewModel();
     }
@@ -24,6 +30,7 @@ public partial class DepartmentsPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
+        _keyboard?.Attach();
         PerfTrace.LeaveStep("Departments appearing");
         _ = App.CheckAndEnforceUpdateAsync();
 
@@ -82,6 +89,7 @@ public partial class DepartmentsPage : ContentPage
         base.OnDisappearing();
         _reloadAfterNavigation = false;
         DetachTicker();
+        _keyboard?.Detach();
         if (BindingContext is ViewModels.DepartmentsViewModel vm)
         {
             // Pauses background reloads; OnAppearing reloads when the user comes back.

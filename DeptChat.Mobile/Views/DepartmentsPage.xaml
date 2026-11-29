@@ -12,7 +12,7 @@
 
              BackgroundColor="#F0F2F5">
 
-    <Grid RowDefinitions="Auto, *">
+    <Grid x:Name="PageRoot" RowDefinitions="Auto, *">
 
         <!-- WhatsApp Header Banner with User Info, Add Dept Button & Exit Button -->
 
@@ -858,13 +858,13 @@
 
                             <VerticalStackLayout Spacing="6" IsVisible="{Binding IsChangePasswordSectionVisible}" Margin="0,4,0,0">
                                 <Border Stroke="#CBD5E1" StrokeThickness="1" StrokeShape="RoundRectangle 6" BackgroundColor="White" Padding="8,2">
-                                    <Entry Text="{Binding ChangePasswordCurrent}" Placeholder="Current Password" IsPassword="True" FontSize="12" TextColor="#0F172A" PlaceholderColor="#94A3B8" />
+                                    <Entry Text="{Binding ChangePasswordCurrent}" Placeholder="Current Password" IsTextPredictionEnabled="False" IsSpellCheckEnabled="False" IsPassword="True" FontSize="12" TextColor="#0F172A" PlaceholderColor="#94A3B8" />
                                 </Border>
                                 <Border Stroke="#CBD5E1" StrokeThickness="1" StrokeShape="RoundRectangle 6" BackgroundColor="White" Padding="8,2">
-                                    <Entry Text="{Binding ChangePasswordNew}" Placeholder="New Password (min 6 chars)" IsPassword="True" FontSize="12" TextColor="#0F172A" PlaceholderColor="#94A3B8" />
+                                    <Entry Text="{Binding ChangePasswordNew}" Placeholder="New Password (min 6 chars)" IsTextPredictionEnabled="False" IsSpellCheckEnabled="False" IsPassword="True" FontSize="12" TextColor="#0F172A" PlaceholderColor="#94A3B8" />
                                 </Border>
                                 <Border Stroke="#CBD5E1" StrokeThickness="1" StrokeShape="RoundRectangle 6" BackgroundColor="White" Padding="8,2">
-                                    <Entry Text="{Binding ChangePasswordConfirm}" Placeholder="Confirm New Password" IsPassword="True" FontSize="12" TextColor="#0F172A" PlaceholderColor="#94A3B8" />
+                                    <Entry Text="{Binding ChangePasswordConfirm}" Placeholder="Confirm New Password" IsTextPredictionEnabled="False" IsSpellCheckEnabled="False" IsPassword="True" FontSize="12" TextColor="#0F172A" PlaceholderColor="#94A3B8" />
                                 </Border>
 
                                 <Label Text="{Binding ChangePasswordErrorMessage}" TextColor="#EF4444" FontSize="11" IsVisible="{Binding HasChangePasswordError}" />
@@ -1190,7 +1190,7 @@
 
                                            PlaceholderColor="#94A3B8"
 
-                                           IsPassword="{Binding IsNewUserPasswordHidden}"
+                                           IsTextPredictionEnabled="False" IsSpellCheckEnabled="False" IsPassword="{Binding IsNewUserPasswordHidden}"
 
                                            TextColor="#0F172A"
 
@@ -2001,7 +2001,7 @@
                         <Border Stroke="#CBD5E1" StrokeThickness="1" StrokeShape="RoundRectangle 8" BackgroundColor="#F8FAFC" Padding="10,4">
                             <Entry Text="{Binding AdminResetNewPassword}"
                                    Placeholder="New Password (min 6 chars)"
-                                   IsPassword="True"
+                                   IsTextPredictionEnabled="False" IsSpellCheckEnabled="False" IsPassword="True"
                                    FontSize="13"
                                    TextColor="#0F172A"
                                    PlaceholderColor="#94A3B8" />
