@@ -21,6 +21,12 @@ Same procedure as 1.0.13 (`RELEASE_PLAN_1.0.13.md`) without the web step. No sec
 | P4 | Dry run on the test server: a build-17 app shows "Update Required 1.0.13 → 1.0.14"; release APK installs over it. |
 | P5 | Rollback: branch `release/rollback-b20` 3521166 (= live `v1.0.13-b17` + build 20, `AppVersion` 1.0.13 build 20 forced); rollback APK; image `deptchat-api:rollback-b20` with that APK, `.tar.gz` copy in `/root/backups`; worktree `/opt/deptchat-rollback-b20`. |
 
+### Preparation status (2026-11-30): all done
+
+- P3: `DeptChat-v1.0.14-b19.apk` sha256 `1cf7a7da25d28796ab0b76570757a7c560e464df42dc8e650ff442df111cbc93` (keyboard fix inside, no test features), in `/root/release-1014/`.
+- P4: dry run OK: build-17 app showed "Update Required 1.0.13 → 1.0.14"; release APK installed over it (versionCode 19); override removed.
+- P5: rollback APK `DeptChat-v1.0.13-b20-ROLLBACK.apk` sha256 `fb9512f4bd0c17925372bdfe8fb43aedd434bf306b3e1aedac9a6e44ddeaad7b`; image `deptchat-api:rollback-b20` e70d01199996 (APK inside, 1.0.13 build 20 forced); copy `/root/backups/deptchat-api-rollback-b20-e70d01199996.tar.gz` (231 MB, gzip OK).
+
 ## Release day (each step only after the owner's OK, ~15-20 min)
 
 | # | Step | Check |
