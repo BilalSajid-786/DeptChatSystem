@@ -1,5 +1,7 @@
 # Release Plan: DeptChat 1.0.14 (build 19), app only
 
+**RELEASED 2026-11-30 (about 22:08-22:12 UTC on 29 Nov).** R1-R7 done; owner checked a phone (forced update, keyboard OK). Tag `v1.0.14-b19` = 259b713. Live API image 1aa432ddb8ed; previous API `rollback-pre-1014` (435f187ea5a6) with `.tar.gz`; full rollback `deptchat-api:rollback-b20`; DB backup `/root/backups/DeptChatDb_pre_1014_20261130.bak`. Web unchanged (b2b496f7b74b).
+
 Mobile app change only (BF-47: text fields stay above the keyboard; no suggestions on password fields).
 No API code, web or database change. The API is still rebuilt and restarted once, because the APK
 customers download and the "Update Required" version are inside the API image (~20 s reconnect).
