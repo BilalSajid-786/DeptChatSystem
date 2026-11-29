@@ -289,6 +289,21 @@ public partial class DepartmentsViewModel : ObservableObject
         HasAnnouncement = announcement.Length > 0;
     }
 
+    // Copy one information line (📋 next to the bullet).
+    [RelayCommand]
+    private async Task CopyInfoAsync(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return;
+        await Clipboard.Default.SetTextAsync(text);
+#if ANDROID
+        // Android 13+ shows its own "Copied" confirmation; older versions get a short toast.
+        if (!OperatingSystem.IsAndroidVersionAtLeast(33))
+        {
+            Android.Widget.Toast.MakeText(Android.App.Application.Context, "Copied", Android.Widget.ToastLength.Short)?.Show();
+        }
+#endif
+    }
+
     [RelayCommand]
     private async Task OpenInfoManagerAsync()
     {

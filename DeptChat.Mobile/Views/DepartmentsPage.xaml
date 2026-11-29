@@ -405,9 +405,16 @@
                         <VerticalStackLayout Spacing="4" BindableLayout.ItemsSource="{Binding InfoItems}">
                             <BindableLayout.ItemTemplate>
                                 <DataTemplate x:DataType="x:String">
-                                    <Grid ColumnDefinitions="Auto, *" ColumnSpacing="8">
+                                    <Grid ColumnDefinitions="Auto, *, Auto" ColumnSpacing="8">
                                         <Label Text="•" FontSize="14" FontAttributes="Bold" TextColor="#075985" />
                                         <Label Grid.Column="1" Text="{Binding .}" FontSize="13" TextColor="#075985" LineBreakMode="WordWrap" />
+                                        <!-- Copy this line -->
+                                        <Label Grid.Column="2" Text="📋" FontSize="15" Padding="6,0,0,0" VerticalOptions="Start">
+                                            <Label.GestureRecognizers>
+                                                <TapGestureRecognizer Command="{Binding Source={RelativeSource AncestorType={x:Type vm:DepartmentsViewModel}}, Path=CopyInfoCommand, x:DataType=vm:DepartmentsViewModel}"
+                                                                      CommandParameter="{Binding .}" />
+                                            </Label.GestureRecognizers>
+                                        </Label>
                                     </Grid>
                                 </DataTemplate>
                             </BindableLayout.ItemTemplate>

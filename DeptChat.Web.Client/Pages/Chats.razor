@@ -85,7 +85,7 @@
                 <ul class="info-list" aria-label="Information">
                     @foreach (var item in _infoItems)
                     {
-                        <li @key="item.Id">@item.Text</li>
+                        <li @key="item.Id"><span>@item.Text</span><button type="button" class="info-copy" title="Copy" aria-label="Copy this information" @onclick="() => CopyInfoAsync(item.Text)">📋</button></li>
                     }
                 </ul>
             }
@@ -298,9 +298,11 @@
         _ => "Turn on desktop notifications"
     };
 
-    private IEnumerable<DepartmentDto> FilteredDepartments => string.IsNullOrWhiteSpace(_deptQuery)
+    // Latest message first (like the app); departments without messages keep their order at the end.
+    private IEnumerable<DepartmentDto> FilteredDepartments => (string.IsNullOrWhiteSpace(_deptQuery)
         ? _departments
-        : _departments.Where(d => d.Name.Contains(_deptQuery.Trim(), StringComparison.OrdinalIgnoreCase));
+        : _departments.Where(d => d.Name.Contains(_deptQuery.Trim(), StringComparison.OrdinalIgnoreCase)))
+        .OrderByDescending(d => d.LastMessageAt ?? DateTime.MinValue);
 
     private IEnumerable<ConversationSummaryDto> FilteredConversations
     {
@@ -368,6 +370,12 @@
         await LoadInfoAsync();
         StateHasChanged();
     });
+
+    private async Task CopyInfoAsync(string text)
+    {
+        if (await Browser.CopyAsync(text)) ToastService.Success("Copied");
+        else ToastService.Error("Couldn't copy. Select the text and copy it instead.");
+    }
 
     // Slower for longer text so it stays readable.
     private static int TickerSeconds(string text) => Math.Clamp(8 + text.Length / 4, 10, 60);
