@@ -21,6 +21,8 @@ public class ApplicationDbContext : DbContext
     public DbSet<MessagePin> MessagePins => Set<MessagePin>();
     public DbSet<ConversationPin> ConversationPins => Set<ConversationPin>();
     public DbSet<ConversationUserClear> ConversationUserClears => Set<ConversationUserClear>();
+    public DbSet<CompanyInfoItem> CompanyInfoItems => Set<CompanyInfoItem>();
+    public DbSet<CompanyAnnouncement> CompanyAnnouncements => Set<CompanyAnnouncement>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -163,6 +165,19 @@ public class ApplicationDbContext : DbContext
         modelBuilder.Entity<ConversationPin>(entity =>
         {
             entity.HasIndex(p => new { p.UserId, p.ConversationId }).IsUnique();
+        });
+
+        // Information lines and the announcement for the departments screen (per company).
+        modelBuilder.Entity<CompanyInfoItem>(entity =>
+        {
+            entity.Property(i => i.Text).HasMaxLength(500).IsRequired();
+            entity.HasIndex(i => new { i.ClientId, i.CreatedAt });
+        });
+
+        modelBuilder.Entity<CompanyAnnouncement>(entity =>
+        {
+            entity.Property(a => a.Text).HasMaxLength(300).IsRequired();
+            entity.HasIndex(a => a.ClientId).IsUnique();
         });
 
         // =====================================================================
