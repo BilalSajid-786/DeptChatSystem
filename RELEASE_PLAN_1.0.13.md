@@ -1,5 +1,7 @@
 # Release Plan: DeptChat 1.0.13 (build 17)
 
+**RELEASED 2026-11-30 (about 20:39-20:50 UTC on 29 Nov).** R1-R8 done; owner checked a phone (forced update, features OK). Tag `v1.0.13-b17` = cf5d026. Live images: API 435f187ea5a6, web b2b496f7b74b. Backup `/root/backups/DeptChatDb_pre_1013_20261130.bak`; previous images `rollback-pre-1013` (API fc8170be8022, web b8eb155560b3) with `.tar.gz` copies; full rollback `deptchat-api:rollback-b18`.
+
 API + mobile app (forced update) + web app, released together from `main`.
 No secrets in this file. Passwords are typed by the owner on the day.
 Same procedure as 1.0.12 (`RELEASE_PLAN_1.0.12.md`); only the differences and the steps are listed here.
