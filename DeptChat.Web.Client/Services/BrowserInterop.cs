@@ -58,6 +58,14 @@ public sealed class BrowserInterop
     public ValueTask CancelRecordingAsync() => _js.InvokeVoidAsync("deptchat.voice.cancel");
     public ValueTask RevokeObjectUrlAsync(string? url) => _js.InvokeVoidAsync("deptchat.voice.revoke", url);
 
+    /// <summary>"capture" (phone/tablet camera app), "webcam" (camera window in the page) or "none".</summary>
+    public ValueTask<string> CameraModeAsync() => _js.InvokeAsync<string>("deptchat.camera.mode");
+    public ValueTask<string> StartCameraAsync(ElementReference video) => _js.InvokeAsync<string>("deptchat.camera.start", video);
+    public ValueTask<string?> TakePhotoAsync() => _js.InvokeAsync<string?>("deptchat.camera.take");
+    public ValueTask<bool> UsePhotoAsync(string inputId) => _js.InvokeAsync<bool>("deptchat.camera.use", inputId);
+    public ValueTask StopCameraAsync() => _js.InvokeVoidAsync("deptchat.camera.stop");
+    public ValueTask FocusElementAsync(ElementReference el) => _js.InvokeVoidAsync("deptchat.camera.focus", el);
+
     public ValueTask PlayAudioAsync<T>(DotNetObjectReference<T> reference, string id, string src, double rate) where T : class
         => _js.InvokeVoidAsync("deptchat.audio.play", reference, id, src, rate);
     public ValueTask PauseAudioAsync() => _js.InvokeVoidAsync("deptchat.audio.pause");

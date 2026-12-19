@@ -191,6 +191,25 @@
                         <span class="sr-only">Attach file</span>
                     </label>
                     <InputFile id="@_fileInputId" class="sr-only" OnChange="OnFileSelectedAsync" accept="@AcceptList" />
+                    @if (_cameraMode == "capture")
+                    {
+                        @* Phone/tablet: the device's own camera app opens. *@
+                        <label class="icon-btn" for="@_cameraInputId" title="Take a photo" style="cursor:pointer;height:44px;width:44px;border-radius:22px">
+                            <Icon Name="camera" Size="22" />
+                            <span class="sr-only">Take a photo</span>
+                        </label>
+                    }
+                    else if (_cameraMode == "webcam")
+                    {
+                        @* Laptop/desktop: camera window in the page. *@
+                        <button type="button" class="icon-btn" title="Take a photo" aria-label="Take a photo" style="height:44px;width:44px;border-radius:22px" @onclick="OpenCamera">
+                            <Icon Name="camera" Size="22" />
+                        </button>
+                    }
+                    @if (_cameraMode is "capture" or "webcam")
+                    {
+                        <InputFile id="@_cameraInputId" class="sr-only" OnChange="OnFileSelectedAsync" accept="image/*" capture="environment" tabindex="-1" />
+                    }
                     <div class="input">
                         <textarea rows="1" placeholder="Type a message" aria-label="Message" @ref="_textarea"
                                   @bind="_draft" @bind:event="oninput" @bind:after="OnDraftChangedAsync" data-file-input="@_fileInputId"></textarea>
@@ -263,6 +282,47 @@
             <button type="button" class="icon-btn on-dark" aria-label="Close" @onclick="() => _lightboxUrl = null"><Icon Name="x" /></button>
         </div>
         <div class="lb-img" @onclick="() => _lightboxUrl = null"><img src="@_lightboxUrl" alt="Photo" @onclick:stopPropagation="true" /></div>
+    </div>
+}
+
+@if (_cameraOpen)
+{
+    <div class="lightbox camera" role="dialog" aria-modal="true" aria-label="Take a photo" tabindex="-1" @ref="_cameraDialog" @onkeydown="OnCameraKeyAsync">
+        <div class="lb-bar">
+            <span class="cam-title">Take a photo</span>
+            <button type="button" class="icon-btn on-dark" aria-label="Close camera" @onclick="CloseCameraAsync"><Icon Name="x" /></button>
+        </div>
+        <div class="cam-stage">
+            <video @ref="_cameraVideo" autoplay playsinline muted style="@(_cameraState == "ok" && _cameraPhotoUrl == null ? "" : "display:none")"></video>
+            @if (_cameraPhotoUrl != null)
+            {
+                <img src="@_cameraPhotoUrl" alt="Photo you took" />
+            }
+            else if (_cameraState == "starting")
+            {
+                <div class="cam-msg">Starting the camera… If your browser asks, allow camera access.</div>
+            }
+            else if (_cameraState != "ok")
+            {
+                <div class="cam-msg" role="alert">@CameraErrorText</div>
+            }
+        </div>
+        <div class="cam-actions">
+            @if (_cameraPhotoUrl != null)
+            {
+                <button type="button" class="btn cam-secondary" @onclick="RetakePhotoAsync">Retake</button>
+                <button type="button" class="btn btn-primary" @onclick="UsePhotoAsync">Use photo</button>
+            }
+            else if (_cameraState == "ok")
+            {
+                <button type="button" class="cam-shutter" aria-label="Take photo" title="Take photo" @onclick="TakePhotoAsync" disabled="@_cameraBusy"></button>
+            }
+            else if (_cameraState != "starting")
+            {
+                <button type="button" class="btn cam-secondary" @onclick="CloseCameraAsync">Close</button>
+                <button type="button" class="btn btn-primary" @onclick="OpenCamera">Try again</button>
+            }
+        </div>
     </div>
 }
 
@@ -354,6 +414,14 @@
     private double _playPos, _playDur;
     private double _rate = 1;
 
+    // camera: "capture" = phone/tablet camera app, "webcam" = camera window in the page, "none"/null = no button
+    private string? _cameraMode;
+    private string _cameraInputId = "";
+    private bool _cameraOpen, _cameraStartPending, _cameraBusy;
+    private string _cameraState = ""; // "starting", "ok" or an error from deptchat.camera.start
+    private string? _cameraPhotoUrl;
+    private ElementReference _cameraVideo, _cameraDialog;
+
     // dialogs
     private MessageVm? _menuFor, _forwarding, _deleting;
     private string? _lightboxUrl;
@@ -384,6 +452,7 @@
     protected override async Task OnInitializedAsync()
     {
         _fileInputId = $"file-{Conversation.Id:N}";
+        _cameraInputId = $"camera-{Conversation.Id:N}";
         _draft = Drafts.Get(Conversation.Id); // unsent text from the last visit to this chat
         _blocked = Conversation.IsUserBlocked;
         _otherOnline = Conversation.IsOnline;
@@ -456,6 +525,13 @@
             await Browser.WatchScrollAsync(_scroller, _ref);
             await Browser.AttachDropAsync(_scroller, _fileInputId);
             try { _escWatchId = await Browser.WatchEscapeAsync(_ref); } catch { }
+            try { _cameraMode = await Browser.CameraModeAsync(); } catch { _cameraMode = "none"; }
+            if (_cameraMode != "none") StateHasChanged();
+        }
+        if (_cameraStartPending && _cameraOpen)
+        {
+            _cameraStartPending = false;
+            await StartCameraAsync();
         }
         if (_rec == RecState.None && _composerBlockedReason == null && _ref != null)
         {
@@ -1292,6 +1368,82 @@
     private bool CanForward(MessageVm m) => Auth.IsAdmin && m.Id.HasValue && !m.IsDeleted;
     private bool CanDelete(MessageVm m) => m.Id.HasValue && !m.IsDeleted && (Auth.IsAdmin || (Auth.IsManager && m.SenderId == Auth.UserId));
 
+    // ---------- camera (laptop/desktop webcam window) ----------
+    private string CameraErrorText => _cameraState switch
+    {
+        "denied" => "Camera access was blocked. Allow the camera for this site in your browser settings, or use the paperclip to attach a picture.",
+        "notfound" => "No camera was found on this device. Use the paperclip to attach a picture instead.",
+        "busy" => "The camera is being used by another app. Close that app and try again.",
+        "insecure" => "The camera only works when the site is opened over https.",
+        _ => "This browser can't use the camera. Use the paperclip to attach a picture instead."
+    };
+
+    private void OpenCamera()
+    {
+        _cameraOpen = true;
+        _cameraState = "starting";
+        _cameraStartPending = true; // started after render, when the <video> exists
+    }
+
+    private async Task StartCameraAsync()
+    {
+        try { await Browser.FocusElementAsync(_cameraDialog); } catch { }
+        string result;
+        try { result = await Browser.StartCameraAsync(_cameraVideo); }
+        catch { result = "unsupported"; }
+        if (result == "stopped" || !_cameraOpen || _disposed) return; // closed while waiting for permission
+        _cameraState = result;
+        StateHasChanged();
+    }
+
+    private async Task TakePhotoAsync()
+    {
+        if (_cameraBusy) return;
+        _cameraBusy = true;
+        try
+        {
+            var url = await Browser.TakePhotoAsync();
+            if (url == null) ToastService.Error("Couldn't take the photo. Please try again.");
+            else _cameraPhotoUrl = url;
+        }
+        catch { ToastService.Error("Couldn't take the photo. Please try again."); }
+        finally { _cameraBusy = false; }
+    }
+
+    private async Task RetakePhotoAsync()
+    {
+        await ForgetCameraPhotoAsync();
+    }
+
+    private async Task UsePhotoAsync()
+    {
+        var used = false;
+        try { used = await Browser.UsePhotoAsync(_cameraInputId); } catch { }
+        await CloseCameraAsync();
+        if (!used) ToastService.Error("Couldn't attach the photo. Please try again.");
+    }
+
+    private async Task CloseCameraAsync()
+    {
+        _cameraOpen = false;
+        _cameraStartPending = false;
+        _cameraState = "";
+        try { await Browser.StopCameraAsync(); } catch { }
+        await ForgetCameraPhotoAsync();
+    }
+
+    private async Task ForgetCameraPhotoAsync()
+    {
+        var url = _cameraPhotoUrl;
+        _cameraPhotoUrl = null;
+        if (url != null)
+        {
+            try { await Browser.RevokeObjectUrlAsync(url); } catch { }
+        }
+    }
+
+    private Task OnCameraKeyAsync(KeyboardEventArgs e) => e.Key == "Escape" ? CloseCameraAsync() : Task.CompletedTask;
+
     private void OnLightboxKey(KeyboardEventArgs e)
     {
         if (e.Key == "Escape") _lightboxUrl = null;
@@ -1507,6 +1659,7 @@
         try
         {
             if (_rec == RecState.Recording) await Browser.CancelRecordingAsync();
+            if (_cameraOpen) await Browser.StopCameraAsync();
             if (_playingId != null) await Browser.StopAudioAsync();
             if (_lastTypingSent != DateTime.MinValue) await Hub.SendTypingAsync(Conversation.Id, false);
             await Hub.LeaveRoomAsync(Conversation.Id);

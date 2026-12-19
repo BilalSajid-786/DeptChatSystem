@@ -287,6 +287,86 @@ window.deptchat = (function () {
         revoke: (url) => { if (url) safe(() => URL.revokeObjectURL(url)); }
     };
 
+    // ---------- camera ----------
+    // Phones/tablets: the camera input (capture) opens the device's own camera app.
+    // Laptops/desktops: a webcam window in the page; the taken photo (at most 1280 px JPEG) is put into
+    // the hidden camera input, so it continues exactly like a picked picture (OnFileSelectedAsync).
+    const CAMERA_MAX_SIDE = 1280;
+    let cam = null;        // { stream, video }
+    let camStarting = 0;   // bumped by stop(): a start that finishes later throws its stream away
+    let camPhoto = null;   // Blob of the last taken photo
+
+    function stopTracks(stream) { if (stream) stream.getTracks().forEach((t) => safe(() => t.stop())); }
+
+    const camera = {
+        // "capture" (touch device), "webcam" (can use getUserMedia here) or "none"
+        mode: () => {
+            const touch = window.matchMedia && window.matchMedia("(pointer: coarse)").matches && navigator.maxTouchPoints > 0;
+            if (touch) return "capture";
+            return (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) ? "webcam" : "none";
+        },
+        // Returns "ok", "denied", "notfound", "busy", "insecure" or "unsupported".
+        start: async (video) => {
+            camera.stop();
+            if (!window.isSecureContext) return "insecure";
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !video) return "unsupported";
+            const token = ++camStarting;
+            let stream;
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+            } catch (e) {
+                const n = e && e.name;
+                if (n === "NotAllowedError" || n === "SecurityError") return "denied";
+                if (n === "NotFoundError" || n === "OverconstrainedError") return "notfound";
+                if (n === "NotReadableError" || n === "AbortError") return "busy";
+                return "unsupported";
+            }
+            if (token !== camStarting) { stopTracks(stream); return "stopped"; }
+            cam = { stream, video };
+            video.srcObject = stream;
+            try { await video.play(); } catch (e) { /* autoplay of a muted inline video is allowed */ }
+            return "ok";
+        },
+        // Takes a photo from the live video; returns a preview URL (object URL) or null.
+        take: () => new Promise((resolve) => {
+            if (!cam || !cam.video.videoWidth) { resolve(null); return; }
+            const v = cam.video;
+            const scale = Math.min(1, CAMERA_MAX_SIDE / Math.max(v.videoWidth, v.videoHeight));
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.round(v.videoWidth * scale);
+            canvas.height = Math.round(v.videoHeight * scale);
+            canvas.getContext("2d").drawImage(v, 0, 0, canvas.width, canvas.height);
+            canvas.toBlob((blob) => {
+                camPhoto = blob;
+                resolve(blob ? URL.createObjectURL(blob) : null);
+            }, "image/jpeg", 0.85);
+        }),
+        // Hands the taken photo to the hidden camera input (same path as a picked picture).
+        use: (inputId) => {
+            const input = document.getElementById(inputId);
+            if (!camPhoto || !input) return false;
+            const d = new Date();
+            const p = (n) => String(n).padStart(2, "0");
+            const name = `camera-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.jpg`;
+            const dt = new DataTransfer();
+            dt.items.add(new File([camPhoto], name, { type: "image/jpeg" }));
+            input.files = dt.files;
+            input.dispatchEvent(new Event("change", { bubbles: true }));
+            camPhoto = null;
+            return true;
+        },
+        // Turns the webcam off (also cancels a start that is still waiting for permission).
+        stop: () => {
+            camStarting++;
+            if (cam) {
+                stopTracks(cam.stream);
+                safe(() => { cam.video.srcObject = null; });
+                cam = null;
+            }
+        },
+        focus: (el) => { if (el) safe(() => el.focus()); }
+    };
+
     // ---------- audio playback (one voice note at a time) ----------
     let player = null;
     let playerRef = null;
@@ -319,5 +399,5 @@ window.deptchat = (function () {
         }
     };
 
-    return { storage, deviceId, deviceName, scroll, visibility, escape, composer, attachDrop, copy, notify, voice, audio };
+    return { storage, deviceId, deviceName, scroll, visibility, escape, composer, attachDrop, copy, notify, voice, camera, audio };
 })();
