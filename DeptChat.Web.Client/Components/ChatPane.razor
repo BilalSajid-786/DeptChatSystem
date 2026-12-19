@@ -300,7 +300,17 @@
             }
             else if (_cameraState == "starting")
             {
-                <div class="cam-msg">Starting the camera… If your browser asks, allow camera access.</div>
+                <div class="cam-msg">
+                    @if (_cameraAsking)
+                    {
+                        <strong>Your browser is asking to use the camera.</strong><br />
+                        <span>Click <b>Allow</b> in the box next to the address bar (top left of the window).</span>
+                    }
+                    else
+                    {
+                        <span>Starting the camera…</span>
+                    }
+                </div>
             }
             else if (_cameraState != "ok")
             {
@@ -317,7 +327,11 @@
             {
                 <button type="button" class="cam-shutter" aria-label="Take photo" title="Take photo" @onclick="TakePhotoAsync" disabled="@_cameraBusy"></button>
             }
-            else if (_cameraState != "starting")
+            else if (_cameraState == "starting")
+            {
+                <button type="button" class="btn cam-secondary" @onclick="CloseCameraAsync">Close</button>
+            }
+            else
             {
                 <button type="button" class="btn cam-secondary" @onclick="CloseCameraAsync">Close</button>
                 <button type="button" class="btn btn-primary" @onclick="OpenCamera">Try again</button>
@@ -417,7 +431,7 @@
     // camera: "capture" = phone/tablet camera app, "webcam" = camera window in the page, "none"/null = no button
     private string? _cameraMode;
     private string _cameraInputId = "";
-    private bool _cameraOpen, _cameraStartPending, _cameraBusy;
+    private bool _cameraOpen, _cameraStartPending, _cameraBusy, _cameraAsking;
     private string _cameraState = ""; // "starting", "ok" or an error from deptchat.camera.start
     private string? _cameraPhotoUrl;
     private ElementReference _cameraVideo, _cameraDialog;
@@ -1371,7 +1385,8 @@
     // ---------- camera (laptop/desktop webcam window) ----------
     private string CameraErrorText => _cameraState switch
     {
-        "denied" => "Camera access was blocked. Allow the camera for this site in your browser settings, or use the paperclip to attach a picture.",
+        "denied" => "Camera access is blocked for this site. Click the camera or lock icon in the address bar, allow the camera, then press Try again. You can also use the paperclip to attach a picture.",
+        "timeout" => "The camera didn't start. Another app (Teams, Zoom, the Camera app) may be using it, or Windows may be blocking it (Settings → Privacy & security → Camera). Close those apps and press Try again.",
         "notfound" => "No camera was found on this device. Use the paperclip to attach a picture instead.",
         "busy" => "The camera is being used by another app. Close that app and try again.",
         "insecure" => "The camera only works when the site is opened over https.",
@@ -1388,9 +1403,22 @@
     private async Task StartCameraAsync()
     {
         try { await Browser.FocusElementAsync(_cameraDialog); } catch { }
+        string permission;
+        try { permission = await Browser.CameraPermissionAsync(); } catch { permission = "unknown"; }
+        if (!_cameraOpen || _disposed) return;
+        if (permission == "denied")
+        {
+            _cameraState = "denied"; // the browser would refuse at once; say how to allow it
+            StateHasChanged();
+            return;
+        }
+        // "prompt": the browser shows its question now; "unknown" (e.g. Firefox) may also ask. No time limit then.
+        _cameraAsking = permission == "prompt";
+        StateHasChanged();
         string result;
-        try { result = await Browser.StartCameraAsync(_cameraVideo); }
+        try { result = await Browser.StartCameraAsync(_cameraVideo, waitForAnswer: permission != "granted"); }
         catch { result = "unsupported"; }
+        _cameraAsking = false;
         if (result == "stopped" || !_cameraOpen || _disposed) return; // closed while waiting for permission
         _cameraState = result;
         StateHasChanged();
@@ -1427,6 +1455,7 @@
     {
         _cameraOpen = false;
         _cameraStartPending = false;
+        _cameraAsking = false;
         _cameraState = "";
         try { await Browser.StopCameraAsync(); } catch { }
         await ForgetCameraPhotoAsync();

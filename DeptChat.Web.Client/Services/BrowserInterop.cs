@@ -60,7 +60,9 @@ public sealed class BrowserInterop
 
     /// <summary>"capture" (phone/tablet camera app), "webcam" (camera window in the page) or "none".</summary>
     public ValueTask<string> CameraModeAsync() => _js.InvokeAsync<string>("deptchat.camera.mode");
-    public ValueTask<string> StartCameraAsync(ElementReference video) => _js.InvokeAsync<string>("deptchat.camera.start", video);
+    /// <summary>"granted", "prompt", "denied" or "unknown".</summary>
+    public ValueTask<string> CameraPermissionAsync() => _js.InvokeAsync<string>("deptchat.camera.permission");
+    public ValueTask<string> StartCameraAsync(ElementReference video, bool waitForAnswer) => _js.InvokeAsync<string>("deptchat.camera.start", video, waitForAnswer);
     public ValueTask<string?> TakePhotoAsync() => _js.InvokeAsync<string?>("deptchat.camera.take");
     public ValueTask<bool> UsePhotoAsync(string inputId) => _js.InvokeAsync<bool>("deptchat.camera.use", inputId);
     public ValueTask StopCameraAsync() => _js.InvokeVoidAsync("deptchat.camera.stop");

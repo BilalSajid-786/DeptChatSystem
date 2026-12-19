@@ -305,17 +305,36 @@ window.deptchat = (function () {
             if (touch) return "capture";
             return (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) ? "webcam" : "none";
         },
-        // Returns "ok", "denied", "notfound", "busy", "insecure" or "unsupported".
-        start: async (video) => {
+        // Camera permission for this site: "granted", "prompt" (the browser will ask), "denied" or "unknown".
+        permission: async () => {
+            try {
+                if (!navigator.permissions || !navigator.permissions.query) return "unknown";
+                const p = await navigator.permissions.query({ name: "camera" });
+                return p.state || "unknown";
+            } catch (e) { return "unknown"; } // e.g. Firefox does not know "camera"
+        },
+        // Returns "ok", "denied", "notfound", "busy", "timeout", "insecure", "unsupported" or "stopped".
+        // While the browser's permission question is open the wait has no limit (the person may still
+        // answer); with permission already given, a camera that doesn't start within 15 s is "timeout".
+        start: async (video, waitForAnswer) => {
             camera.stop();
             if (!window.isSecureContext) return "insecure";
             if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !video) return "unsupported";
             const token = ++camStarting;
+            const request = navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
             let stream;
             try {
-                stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+                stream = waitForAnswer
+                    ? await request
+                    : await Promise.race([request, new Promise((_, reject) => setTimeout(() => reject({ name: "Timeout" }), 15000))]);
             } catch (e) {
                 const n = e && e.name;
+                if (token !== camStarting) return "stopped";
+                if (n === "Timeout") {
+                    camStarting++;
+                    request.then(stopTracks, () => { }); // a stream that still arrives later is switched off
+                    return "timeout";
+                }
                 if (n === "NotAllowedError" || n === "SecurityError") return "denied";
                 if (n === "NotFoundError" || n === "OverconstrainedError") return "notfound";
                 if (n === "NotReadableError" || n === "AbortError") return "busy";
@@ -324,7 +343,8 @@ window.deptchat = (function () {
             if (token !== camStarting) { stopTracks(stream); return "stopped"; }
             cam = { stream, video };
             video.srcObject = stream;
-            try { await video.play(); } catch (e) { /* autoplay of a muted inline video is allowed */ }
+            // Not awaited: on some PCs play() only settles once the first frame arrives (or never while hidden).
+            safe(() => { const p = video.play(); if (p && p.catch) p.catch(() => { }); });
             return "ok";
         },
         // Takes a photo from the live video; returns a preview URL (object URL) or null.
